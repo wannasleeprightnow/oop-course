@@ -13,7 +13,7 @@ class Item {
 
  public:
   Item();
-  ~Item();
+  virtual ~Item();
 
   Item(const Item&) = delete;
   Item& operator=(const Item&) = delete;
