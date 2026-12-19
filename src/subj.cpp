@@ -50,8 +50,7 @@ std::unique_ptr<Base> CreateFromMenu() {
     return nullptr;
   }
   std::unique_ptr<Base> address(Base::Create(type));
-  address->Input();
-  if (!std::cin) {
+  if (!address->Input()) {
     return nullptr;
   }
   return address;
@@ -61,7 +60,7 @@ static bool ReadLine(const char* prompt, std::string& value) {
   std::cout << prompt;
   return static_cast<bool>(std::getline(std::cin, value));
 }
-}  // namespace
+}
 
 class InternetAddress : public Base {
  private:
@@ -71,10 +70,10 @@ class InternetAddress : public Base {
   std::string filename;
 
  public:
-  InternetAddress() : Base(IT_INTERNET) {}
-  bool Input();
-  void Print() const;
-  const std::string& GetNodeName() const { return node_name; }
+  ItemType GetType() const override { return IT_INTERNET; }
+  bool Input() override;
+  void Print() const override;
+  std::string GetNodeName() const override { return node_name; }
 };
 
 class LocalNetworkAddress : public Base {
@@ -84,10 +83,10 @@ class LocalNetworkAddress : public Base {
   std::string filename;
 
  public:
-  LocalNetworkAddress() : Base(IT_LOCAL_NETWORK) {}
-  bool Input();
-  void Print() const;
-  const std::string& GetNodeName() const { return machine_name; }
+  ItemType GetType() const override { return IT_LOCAL_NETWORK; }
+  bool Input() override;
+  void Print() const override;
+  std::string GetNodeName() const override { return machine_name; }
 };
 
 class LocalResourceAddress : public Base {
@@ -97,9 +96,11 @@ class LocalResourceAddress : public Base {
   std::string filename;
 
  public:
-  LocalResourceAddress() : Base(IT_LOCAL_RESOURCE), disk_letter('C') {}
-  bool Input();
-  void Print() const;
+  LocalResourceAddress() : disk_letter('C') {}
+  ItemType GetType() const override { return IT_LOCAL_RESOURCE; }
+  bool Input() override;
+  void Print() const override;
+  std::string GetNodeName() const override { return std::string(); }
 };
 
 class EmailAddress : public Base {
@@ -108,10 +109,10 @@ class EmailAddress : public Base {
   std::string username;
 
  public:
-  EmailAddress() : Base(IT_EMAIL) {}
-  bool Input();
-  void Print() const;
-  const std::string& GetNodeName() const { return node_name; }
+  ItemType GetType() const override { return IT_EMAIL; }
+  bool Input() override;
+  void Print() const override;
+  std::string GetNodeName() const override { return node_name; }
 };
 
 bool InternetAddress::Input() {
@@ -150,6 +151,7 @@ bool EmailAddress::Input() {
 }
 
 void InternetAddress::Print() const {
+  std::cout << TypeName[GetType()] << ":\n";
   std::cout << "\tProtocol: " << protocol << "\n\tNode name: " << node_name
             << "\n\tDescription: " << GetDescription()
             << "\n\tAddress: " << protocol << "://" << node_name << '/';
@@ -160,6 +162,7 @@ void InternetAddress::Print() const {
 }
 
 void LocalNetworkAddress::Print() const {
+  std::cout << TypeName[GetType()] << ":\n";
   std::cout << "\tMachine name: " << machine_name
             << "\n\tDescription: " << GetDescription() << "\n\tAddress: \\\\"
             << machine_name << '\\';
@@ -170,6 +173,7 @@ void LocalNetworkAddress::Print() const {
 }
 
 void LocalResourceAddress::Print() const {
+  std::cout << TypeName[GetType()] << ":\n";
   std::cout << "\tDisk: " << disk_letter
             << ":\n\tDescription: " << GetDescription()
             << "\n\tAddress: " << disk_letter << ":\\";
@@ -180,17 +184,14 @@ void LocalResourceAddress::Print() const {
 }
 
 void EmailAddress::Print() const {
+  std::cout << TypeName[GetType()] << ":\n";
   std::cout << "\tDescription: " << GetDescription()
             << "\n\tAddress: " << username << '@' << node_name << "\n\n";
 }
 
-Base::Base(ItemType item_type) : type(item_type) {}
-
 bool Base::InputDescription() {
   return ReadLine("Input description: ", description);
 }
-
-ItemType Base::GetType() const { return type; }
 
 const std::string& Base::GetDescription() const { return description; }
 
@@ -209,63 +210,16 @@ Base* Base::Create(ItemType type) {
   }
 }
 
-void Base::Input() {
-  switch (type) {
-    case IT_INTERNET:
-      static_cast<InternetAddress*>(this)->Input();
-      break;
-    case IT_LOCAL_NETWORK:
-      static_cast<LocalNetworkAddress*>(this)->Input();
-      break;
-    case IT_LOCAL_RESOURCE:
-      static_cast<LocalResourceAddress*>(this)->Input();
-      break;
-    case IT_EMAIL:
-      static_cast<EmailAddress*>(this)->Input();
-      break;
-    default:
-      break;
-  }
-}
-
-void Base::Print() const {
-  std::cout << TypeName[type] << ":\n";
-  switch (type) {
-    case IT_INTERNET:
-      static_cast<const InternetAddress*>(this)->Print();
-      break;
-    case IT_LOCAL_NETWORK:
-      static_cast<const LocalNetworkAddress*>(this)->Print();
-      break;
-    case IT_LOCAL_RESOURCE:
-      static_cast<const LocalResourceAddress*>(this)->Print();
-      break;
-    case IT_EMAIL:
-      static_cast<const EmailAddress*>(this)->Print();
-      break;
-  }
-}
-
-std::string Base::GetNodeName() const {
-  switch (type) {
-    case IT_INTERNET:
-      return static_cast<const InternetAddress*>(this)->GetNodeName();
-    case IT_LOCAL_NETWORK:
-      return static_cast<const LocalNetworkAddress*>(this)->GetNodeName();
-    case IT_LOCAL_RESOURCE:
-      return std::string();
-    case IT_EMAIL:
-      return static_cast<const EmailAddress*>(this)->GetNodeName();
-  }
-  return std::string();
-}
-
 Base* SubjList::GetItem(int index) const {
   return dynamic_cast<Base*>(List::GetItem(index));
 }
 
 Base* SubjList::Remove(int index) {
-  return dynamic_cast<Base*>(List::Remove(index));
+  Base* address = GetItem(index);
+  if (address != nullptr) {
+    List::Remove(index);
+  }
+  return address;
 }
 
 void SubjList::Print() const {
@@ -446,8 +400,7 @@ void SubjList::Menu() {
           std::cout << "Invalid pointer.\n";
           break;
         }
-        std::cout << "Index: " << GetIndex(static_cast<Item*>(pointer))
-                  << '\n';
+        std::cout << "Index: " << GetIndex(static_cast<Item*>(pointer)) << '\n';
         break;
       }
       case 12: {
@@ -457,9 +410,12 @@ void SubjList::Menu() {
           break;
         }
         std::unique_ptr<Base> replacement(Base::Create(address->GetType()));
-        replacement->Input();
-        if (!std::cin) {
-          return;
+        if (!replacement->Input()) {
+          if (!std::cin) {
+            return;
+          }
+          std::cout << "Address input failed.\n";
+          break;
         }
         Delete(index);
         Insert(index, replacement.release());

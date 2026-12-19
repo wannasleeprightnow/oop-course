@@ -17,20 +17,18 @@ extern const std::vector<std::string> TypeName;
 
 class Base : public Item {
  private:
-  const ItemType type;
   std::string description;
 
  protected:
-  explicit Base(ItemType item_type);
   bool InputDescription();
 
  public:
   static Base* Create(ItemType type);
-  ItemType GetType() const;
+  virtual ItemType GetType() const = 0;
   const std::string& GetDescription() const;
-  std::string GetNodeName() const;
-  void Input();
-  void Print() const;
+  virtual std::string GetNodeName() const = 0;
+  virtual bool Input() = 0;
+  virtual void Print() const = 0;
 };
 
 class SubjList : public List {
