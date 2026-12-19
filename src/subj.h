@@ -29,12 +29,16 @@ class Base : public Item {
   virtual std::string GetNodeName() const = 0;
   virtual bool Input() = 0;
   virtual void Print() const = 0;
+  int operator>(const Base& other) const;
+  int operator==(const std::string& keyword) const;
 };
 
 class SubjList : public List {
  public:
   Base* GetItem(int index) const;
   Base* Remove(int index);
+  Base& operator[](int index);
+  const Base& operator[](int index) const;
   void Print() const;
   void PrintType(ItemType type) const;
   void Find(const std::string& keyword) const;

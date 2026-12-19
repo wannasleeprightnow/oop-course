@@ -3,6 +3,7 @@
 #include <iostream>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 
 const std::vector<std::string> TypeName = {
     "(unknown)", "Internet", "Local network", "Local resource", "Email"};
@@ -195,6 +196,14 @@ bool Base::InputDescription() {
 
 const std::string& Base::GetDescription() const { return description; }
 
+int Base::operator>(const Base& other) const {
+  return GetNodeName() > other.GetNodeName();
+}
+
+int Base::operator==(const std::string& keyword) const {
+  return GetDescription().find(keyword) != std::string::npos;
+}
+
 Base* Base::Create(ItemType type) {
   switch (type) {
     case IT_INTERNET:
@@ -215,11 +224,23 @@ Base* SubjList::GetItem(int index) const {
 }
 
 Base* SubjList::Remove(int index) {
+  return dynamic_cast<Base*>(List::Remove(index));
+}
+
+Base& SubjList::operator[](int index) {
   Base* address = GetItem(index);
-  if (address != nullptr) {
-    List::Remove(index);
+  if (address == nullptr) {
+    throw std::out_of_range("Address index out of range");
   }
-  return address;
+  return *address;
+}
+
+const Base& SubjList::operator[](int index) const {
+  const Base* address = GetItem(index);
+  if (address == nullptr) {
+    throw std::out_of_range("Address index out of range");
+  }
+  return *address;
 }
 
 void SubjList::Print() const {
@@ -250,9 +271,10 @@ void SubjList::PrintType(ItemType type) const {
 
 void SubjList::Find(const std::string& keyword) const {
   bool found = false;
-  for (Item* item = Head(); item != nullptr; item = item->Next()) {
-    const Base* address = static_cast<const Base*>(item);
-    if (address->GetDescription().find(keyword) != std::string::npos) {
+  const Base* first = Head() == nullptr ? nullptr : &(*this)[0];
+  for (const Base* address = first; address != nullptr;
+       address = static_cast<const Base*>(address->Next())) {
+    if (*address == keyword) {
       address->Print();
       found = true;
     }
@@ -266,10 +288,10 @@ void SubjList::Sort() {
   const int count = Count();
   for (int remaining = count - 1; remaining > 0; --remaining) {
     bool swapped = false;
-    Base* current = static_cast<Base*>(Head());
+    Base* current = &(*this)[0];
     for (int index = 0; index < remaining; ++index) {
       Base* next = static_cast<Base*>(current->Next());
-      if (current->GetNodeName() > next->GetNodeName()) {
+      if (*current > *next) {
         Insert(index, Remove(index + 1));
         swapped = true;
       } else {
